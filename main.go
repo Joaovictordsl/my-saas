@@ -1,43 +1,57 @@
 package main
 
 import (
-	"net/http"
-
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
+
+type Response struct {
+	ID      uuid.UUID `json:"id"`
+	Message string    `json:"message"`
+	Status  int       `json:"status"`
+}
 
 func main() {
 	r := gin.Default()
 
-	type Response struct {
-		Message string `json:"message"`
-		Status  int    `json:"status"`
-	}
-
 	database := []Response{}
 
-	obj := Response{"Hey", 200}
-
+	obj := Response{uuid.New(), "Looking good :)", 200}
 	database = append(database, obj)
 
 	r.GET("/", func(ctx *gin.Context) {
-		ctx.JSON(http.StatusOK, database)
+		ctx.JSON(200, database)
 	})
 
 	r.POST("/", func(ctx *gin.Context) {
 		var newRes Response
-
 		err := ctx.ShouldBind(&newRes)
 		if err != nil {
-			ctx.JSON(http.StatusBadRequest, gin.H{
-				"error":   "Erro ao decoding JSON",
-				"details": err.Error(),
-			})
+			ctx.Abort()
 			return
 		}
 
+		newRes.ID = uuid.New()
+
 		database = append(database, newRes)
-		ctx.JSON(http.StatusOK, newRes)
+
+		ctx.JSON(200, newRes)
+	})
+
+	r.GET("/:id", func(ctx *gin.Context) {
+		id := ctx.Param("id")
+
+		for _, item := range database {
+			if item.ID.String() == id {
+				ctx.JSON(200, item)
+				return
+			}
+		}
+
+		ctx.JSON(404, gin.H{
+			"error": "Nao Encontrado",
+			"id":    id,
+		})
 	})
 
 	err := r.Run(":8080")
