@@ -7,7 +7,7 @@ import (
 
 type Response struct {
 	ID      uuid.UUID `json:"id"`
-	Message string    `json:"message"`
+	Message string    `json:"message" binding:"required, min=0"`
 	Status  int       `json:"status"`
 }
 
@@ -44,12 +44,29 @@ func main() {
 		for _, item := range database {
 			if item.ID.String() == id {
 				ctx.JSON(200, item)
+
 				return
 			}
 		}
 
 		ctx.JSON(404, gin.H{
 			"error": "Nao Encontrado",
+			"id":    id,
+		})
+	})
+
+	r.GET("/response", func(ctx *gin.Context) {
+		id := ctx.Query("id")
+
+		for _, item := range database {
+			if item.ID.String() == id {
+				ctx.JSON(200, item)
+				return
+			}
+		}
+
+		ctx.JSON(404, gin.H{
+			"error": "Nao encontrado",
 			"id":    id,
 		})
 	})
